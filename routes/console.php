@@ -218,6 +218,7 @@ Artisan::command('jerelais:check-production', function () {
         'Passerelle SMS réelle (ni « log », « mailpit » ni « none »)' => OtpPolicy::hasRealSmsGateway(),
         'Identifiants MTarget renseignés (si SMS_DRIVER=mtarget)' => config('jerelais.sms.driver') !== 'mtarget' || (filled(config('services.mtarget.username')) && filled(config('services.mtarget.password'))),
         'Code OTP fixe désactivé (fournisseur de SMS branché ou OTP_FIXED_CODE=off)' => ! OtpPolicy::isFixedCodeEnabled(),
+        'Code des comptes de test des stores réservé à des numéros listés' => blank(config('jerelais.otp.review_code')) || OtpPolicy::reviewNumbers() !== [],
         'Antivirus ClamAV' => config('jerelais.antivirus.driver') === 'clamav',
         'Code 2FA de démonstration désactivé' => blank(config('jerelais.demo.two_factor_code')),
         'Stockage Wasabi configuré' => filled(config('filesystems.disks.medias.key')) && filled(config('filesystems.disks.medias.bucket')),

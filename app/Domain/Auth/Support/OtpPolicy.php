@@ -13,6 +13,9 @@ use InvalidArgumentException;
  * redevient aléatoire et part par SMS. OTP_FIXED_CODE permet d'imposer un autre code fixe, ou de le désactiver
  * avec « off » ; OTP_FIXED_CODE_NUMBERS le restreint à une liste de numéros. Toute personne connaissant le code
  * et un numéro peut se connecter à ce compte : mesure de transition, signalée par jerelais:check-production.
+ *
+ * Comptes de test des stores (App Store, Google Play) : les numéros de OTP_REVIEW_NUMBERS, et eux seuls, se
+ * connectent avec OTP_REVIEW_CODE, sans SMS, y compris avec un vrai fournisseur de SMS. Indépendant du code fixe.
  */
 class OtpPolicy
 {
@@ -28,15 +31,37 @@ class OtpPolicy
 
     public static function fixedCodeFor(PhoneNumber $phone): ?string
     {
+        if (($reviewCode = self::reviewCodeFor($phone)) !== null) {
+            return $reviewCode;
+        }
+
         $code = self::fixedCode();
 
         if ($code === null) {
             return null;
         }
 
-        $numbers = self::fixedCodeNumbers();
+        $numbers = self::parseNumbers((string) config('jerelais.otp.fixed_code_numbers'));
 
         return $numbers === [] || in_array($phone->e164, $numbers, true) ? $code : null;
+    }
+
+    /**
+     * Code des comptes de test des stores si ce numéro en fait partie, sinon null.
+     */
+    public static function reviewCodeFor(PhoneNumber $phone): ?string
+    {
+        $code = self::reviewCode();
+
+        return $code !== null && in_array($phone->e164, self::reviewNumbers(), true) ? $code : null;
+    }
+
+    /**
+     * @return list<string> numéros des comptes de test des stores, au format international (+225…)
+     */
+    public static function reviewNumbers(): array
+    {
+        return self::parseNumbers((string) config('jerelais.otp.review_numbers'));
     }
 
     public static function isFixedCodeEnabled(): bool
@@ -61,8 +86,10 @@ class OtpPolicy
     {
         $lengths = [(int) config('jerelais.otp.length')];
 
-        if (($fixed = self::fixedCode()) !== null) {
-            $lengths[] = strlen($fixed);
+        foreach ([self::fixedCode(), self::reviewNumbers() === [] ? null : self::reviewCode()] as $fixed) {
+            if ($fixed !== null) {
+                $lengths[] = strlen($fixed);
+            }
         }
 
         return [min($lengths), max($lengths)];
@@ -87,14 +114,29 @@ class OtpPolicy
         return $code;
     }
 
+    private static function reviewCode(): ?string
+    {
+        $code = trim((string) config('jerelais.otp.review_code'));
+
+        if ($code === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{4,8}$/', $code) !== 1) {
+            throw new InvalidArgumentException('OTP_REVIEW_CODE doit contenir de 4 à 8 chiffres.');
+        }
+
+        return $code;
+    }
+
     /**
      * @return list<string> numéros au format international (+225…)
      */
-    private static function fixedCodeNumbers(): array
+    private static function parseNumbers(string $list): array
     {
         $numbers = [];
 
-        foreach (explode(',', (string) config('jerelais.otp.fixed_code_numbers')) as $raw) {
+        foreach (explode(',', $list) as $raw) {
             $phone = PhoneNumber::tryParse(trim($raw));
 
             if ($phone !== null) {
