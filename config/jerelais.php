@@ -40,6 +40,10 @@ return [
         'fixed_code' => env('OTP_FIXED_CODE'),
         // Numéros autorisés à utiliser le code fixe, séparés par des virgules ; vide : tous les numéros.
         'fixed_code_numbers' => env('OTP_FIXED_CODE_NUMBERS', ''),
+        // Comptes de test des stores (App Store, Google Play) : ces numéros, et eux seuls, se connectent avec
+        // OTP_REVIEW_CODE, sans SMS, même quand un vrai fournisseur de SMS est branché. Vide : désactivé.
+        'review_numbers' => env('OTP_REVIEW_NUMBERS', ''),
+        'review_code' => env('OTP_REVIEW_CODE'),
     ],
 
     /*

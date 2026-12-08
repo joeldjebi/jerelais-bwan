@@ -62,7 +62,9 @@ class RequestOtp
         $code = $fixedCode ?? str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
         $phoneHash = $phone->hash();
 
-        DB::transaction(function () use ($phoneHash, $code, $ipAddress, $fixedCode): void {
+        $reviewAccount = OtpPolicy::reviewCodeFor($phone) !== null;
+
+        DB::transaction(function () use ($phoneHash, $code, $ipAddress, $fixedCode, $reviewAccount): void {
             OtpCode::query()->where('phone_hash', $phoneHash)->whereNull('consumed_at')->update(['consumed_at' => now()]);
 
             OtpCode::query()->create([
@@ -72,10 +74,10 @@ class RequestOtp
                 'ip_address' => $ipAddress,
             ]);
 
-            $this->audit->record('auth.otp.requested', payload: ['phone_ref' => substr($phoneHash, 0, 12), 'fixed_code' => $fixedCode !== null]);
+            $this->audit->record('auth.otp.requested', payload: ['phone_ref' => substr($phoneHash, 0, 12), 'fixed_code' => $fixedCode !== null, 'review_account' => $reviewAccount]);
         });
 
-        // Code fixe transitoire : rien à envoyer, l'équipe communique le code aux testeurs.
+        // Code fixe (transitoire ou compte de test des stores) : rien à envoyer, l'équipe communique le code aux testeurs.
         if ($fixedCode !== null) {
             return;
         }

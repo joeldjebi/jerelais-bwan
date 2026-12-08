@@ -35,6 +35,8 @@ Ensuite :
 
 Le jeton est valable **60 jours** (date dans `expires_at`), puis une nouvelle connexion est nécessaire. Il devient invalide plus tôt (réponse **401**) après une déconnexion, une révocation à distance, une radiation du Relais ou la suppression du compte : l’application doit alors revenir à l’écran de connexion.
 
+**Compte de test des stores (App Store, Google Play)** : un numéro dédié, communiqué par l’équipe Laravel, se connecte comme n’importe quel Relais (`POST /auth/login` avec numéro et mot de passe). Pour ce numéro seulement, aucun SMS ne part : le code demandé par `POST /auth/otp` (mot de passe oublié) est un code fixe, connu de l’équipe et des testeurs des stores. Rien à coder côté application : c’est le même parcours, à renseigner dans les informations de test d’App Store Connect et de Google Play Console.
+
 Les comptes de l’équipe (coordonnateurs, rédaction, administration) n’ont pas accès à l’API : ils passent par la console web, avec double authentification.
 
 Numéros acceptés : numéro ivoirien à 10 chiffres (`0700000001`, `07 00 00 00 01`) ou format international (`+2250700000001`).
